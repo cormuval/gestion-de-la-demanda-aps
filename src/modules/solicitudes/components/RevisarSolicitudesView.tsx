@@ -962,6 +962,7 @@ function buildResumenTexto(resumen: GestionResumen): string {
             lines.push(
                 `${index + 1}. Profesional: ${cita.profesional || "-"} | Prestacion: ${cita.prestacion || "-"} | Fecha estimada: ${formatFechaResumen(cita.fecha_estimada_atencion)}`
             );
+            if (cita.observacion) lines.push(`   Observacion: ${cita.observacion}`);
         });
     } else {
         lines.push("Citas asociadas: -");
@@ -992,7 +993,7 @@ function ResumenGestionModal({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent overlayClassName="z-[60] bg-black/40" className="z-[70] max-w-3xl gap-0 p-0" onCloseAutoFocus={onCloseAutoFocus}>
+            <DialogContent overlayClassName="z-[60] bg-black/40" className="z-[70] max-h-[90vh] max-w-3xl gap-0 overflow-y-auto p-0" onCloseAutoFocus={onCloseAutoFocus}>
                 <DialogHeader className="border-b p-5 pr-12">
                     <DialogTitle>Resumen de gestion</DialogTitle>
                     <DialogDescription>
@@ -1038,7 +1039,14 @@ function ResumenGestionModal({
                                                 <div>{cita.profesional || "-"}</div>
                                                 <div className="text-xs text-muted-foreground">{formatFechaResumen(cita.fecha_estimada_atencion)}</div>
                                             </TableCell>
-                                            <TableCell>{cita.prestacion || "-"}</TableCell>
+                                            <TableCell>
+                                                <div>{cita.prestacion || "-"}</div>
+                                                {cita.observacion && (
+                                                    <p className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">
+                                                        <span className="font-medium">Observacion:</span> {cita.observacion}
+                                                    </p>
+                                                )}
+                                            </TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>

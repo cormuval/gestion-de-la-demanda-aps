@@ -616,6 +616,74 @@ describe("RevisarSolicitudesView contexto de citas", () => {
         expect(botonRechazar).toHaveFocus();
     });
 
+    describe("observación de la cita en el resumen de gestión", () => {
+        async function abrirResumen(observaciones: (string | null)[]) {
+            vi.mocked(getOtrasSolicitudes).mockResolvedValue({
+                ok: true,
+                data: { solicitudes: [{ ...solicitudBase, id_solicitud: "SOL-2", accion: "En espera de validación", citas: [] }] }
+            } as unknown as Awaited<ReturnType<typeof getOtrasSolicitudes>>);
+            vi.mocked(gestionarSolicitud).mockResolvedValue({
+                ok: true,
+                data: {
+                    solicitud: { id_solicitud: "SOL-2" },
+                    citasCreadas: observaciones.length,
+                    resumen: {
+                        id_solicitud: "SOL-2",
+                        rut_usuario: "12345678-5",
+                        accion: "Realizar solicitud",
+                        razon_rechazo: null,
+                        observacion_rechazo: null,
+                        citas: observaciones.map((observacion, i) => ({
+                            id_cita: `CITA-${i + 1}`,
+                            profesional: `Profesional ${i + 1}`,
+                            prestacion: `Prestacion ${i + 1}`,
+                            fecha_estimada_atencion: new Date("2026-12-30T00:00:00"),
+                            observacion
+                        }))
+                    }
+                }
+            } as unknown as Awaited<ReturnType<typeof gestionarSolicitud>>);
+
+            render(<RevisarSolicitudesView />);
+            await screen.findByText("SOL-1");
+            await openGestionMenu();
+            fireEvent.click(screen.getByRole("menuitem", { name: /Otras solicitudes/i }));
+            const contexto = await screen.findByRole("dialog", { name: "Solicitudes y citas en curso" });
+            fireEvent.click(within(contexto).getByRole("button", { name: "Rechazar" }));
+            const rechazo = await screen.findByRole("dialog", { name: "Rechazar solicitud" });
+            const razon = within(rechazo).getByRole("combobox") as HTMLSelectElement;
+            fireEvent.change(razon, { target: { value: razon.options[1].value } });
+            fireEvent.click(within(rechazo).getByRole("button", { name: "Confirmar rechazo" }));
+
+            const modal = await screen.findByRole("dialog", { name: "Resumen de gestion" });
+            return { modal, texto: (within(modal).getByRole("textbox") as HTMLTextAreaElement).value };
+        }
+
+        it("muestra cada observación bajo su prestación y omite las vacías", async () => {
+            const { modal, texto } = await abrirResumen(["AGENDAR SOLO EN LA MAÑANA", null]);
+
+            const celda = within(modal).getByText("Prestacion 1").closest("td") as HTMLElement;
+            expect(celda).toHaveTextContent("Observacion: AGENDAR SOLO EN LA MAÑANA");
+            expect(within(modal).getByText("Prestacion 2").closest("td")).toHaveTextContent(/^Prestacion 2$/);
+            expect(texto.split("\n").slice(3)).toEqual([
+                "Citas asociadas:",
+                "1. Profesional: Profesional 1 | Prestacion: Prestacion 1 | Fecha estimada: 30-12-2026",
+                "   Observacion: AGENDAR SOLO EN LA MAÑANA",
+                "2. Profesional: Profesional 2 | Prestacion: Prestacion 2 | Fecha estimada: 30-12-2026"
+            ]);
+        });
+
+        it("muestra completa una observación larga, con ajuste de línea", async () => {
+            const larga = "X".repeat(500);
+            const { modal, texto } = await abrirResumen([larga]);
+
+            const observacion = within(modal).getByText("Observacion:").parentElement as HTMLElement;
+            expect(observacion).toHaveTextContent(`Observacion: ${larga}`);
+            expect(observacion).toHaveClass("whitespace-pre-line", "[overflow-wrap:anywhere]");
+            expect(texto).toContain(`   Observacion: ${larga}`);
+        });
+    });
+
     it("refresca el contexto de Otras solicitudes si la verificacion encuentra un conflicto", async () => {
         vi.mocked(getOtrasSolicitudes).mockResolvedValue({
             ok: true,

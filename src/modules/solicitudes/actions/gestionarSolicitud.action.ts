@@ -31,6 +31,7 @@ export interface GestionCitaResumen {
     profesional: string | null;
     prestacion: string | null;
     fecha_estimada_atencion: Date | null;
+    observacion: string | null;
 }
 
 export interface GestionSolicitudResumen {
@@ -207,7 +208,8 @@ export async function gestionarSolicitud(input: GestionarSolicitudInput): Promis
                     id_cita: idCita,
                     profesional: profesionalNombre,
                     prestacion: prestacionNombre,
-                    fecha_estimada_atencion: fechaEstimada
+                    fecha_estimada_atencion: fechaEstimada,
+                    observacion: cita.observacion || null
                 } satisfies GestionCitaResumen
             });
         }
