@@ -224,13 +224,33 @@ describe("gestionarSolicitud", () => {
                             expect.objectContaining({
                                 profesional: "Examenes",
                                 prestacion: null,
-                                fecha_estimada_atencion: expect.any(Date)
+                                fecha_estimada_atencion: expect.any(Date),
+                                observacion: "Control"
                             })
                         ]
                     })
                 })
             })
         );
+    });
+
+    it("devuelve observacion null en el resumen si la cita viene sin observacion", async () => {
+        const result = await gestionarSolicitud({
+            id_solicitud: "SOL-1",
+            accion: "Realizar solicitud",
+            citas: [
+                {
+                    tipo_prestacion: "Agendar una hora de exámenes",
+                    profesional_id: null,
+                    prestacion_id: null,
+                    fecha_estimada_atencion: fechaEstimada,
+                    observacion: "   ",
+                    priorizacion_clinica: "Alta"
+                }
+            ]
+        });
+
+        expect(result.ok && result.data.resumen.citas[0].observacion).toBeNull();
     });
 
     it("valida prestacion activa perteneciente al profesional", async () => {
